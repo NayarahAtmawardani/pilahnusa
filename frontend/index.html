@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PilahNusa AI - Waste Classifier</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#22C55E',
+                        background: '#F9FAFB',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .viewfinder-corner {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-color: #22C55E;
+            border-width: 4px;
+        }
+        .corner-tl { top: 20px; left: 20px; border-right: 0; border-bottom: 0; }
+        .corner-tr { top: 20px; right: 20px; border-left: 0; border-bottom: 0; }
+        .corner-bl { bottom: 20px; left: 20px; border-right: 0; border-top: 0; }
+        .corner-br { bottom: 20px; right: 20px; border-left: 0; border-top: 0; }
+        
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .bottom-nav { display: flex; }
+            .main-content { padding-bottom: 80px; padding-left: 0; }
+        }
+        @media (min-width: 769px) {
+            .sidebar { display: flex; }
+            .bottom-nav { display: none; }
+            .main-content { padding-left: 280px; }
+        }
+    </style>
+</head>
+<body class="bg-background font-sans text-slate-800">
+
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar fixed inset-y-0 left-0 w-[280px] bg-white border-r border-slate-200 flex-col z-50">
+        <div class="p-8">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white shadow-lg shadow-green-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">PilahNusa<span class="text-primary">AI</span></h1>
+            </div>
+        </div>
+        <nav class="flex-1 px-4 space-y-2">
+            <button id="side-nav-home" class="w-full flex items-center gap-3 px-4 py-3 bg-green-50 text-primary font-bold rounded-xl transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+                Home
+            </button>
+            <button id="side-nav-scan" class="w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:bg-slate-50 hover:text-slate-900 font-medium rounded-xl transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /></svg>
+                Scan Sampah
+            </button>
+            <button id="side-nav-history" class="w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:bg-slate-50 hover:text-slate-900 font-medium rounded-xl transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                History
+            </button>
+            <button id="side-nav-guide" class="w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:bg-slate-50 hover:text-slate-900 font-medium rounded-xl transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                Panduan
+            </button>
+        </nav>
+        <div class="p-8 border-t border-slate-100">
+            <p class="text-xs text-slate-400">© 2026 PilahNusa AI v2.0</p>
+        </div>
+    </aside>
+
+    <!-- Bottom Nav (Mobile) -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 h-20 bg-white border-t border-slate-200 px-6 items-center justify-between z-50">
+        <button id="bot-nav-home" class="flex flex-col items-center gap-1 text-primary"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg><span class="text-[10px] font-bold">Home</span></button>
+        <button id="bot-nav-scan" class="flex flex-col items-center gap-1 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /></svg><span class="text-[10px] font-bold">Scan</span></button>
+        <button id="bot-nav-history" class="flex flex-col items-center gap-1 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg><span class="text-[10px] font-bold">History</span></button>
+        <button id="bot-nav-guide" class="flex flex-col items-center gap-1 text-slate-400"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg><span class="text-[10px] font-bold">Guide</span></button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content min-h-screen">
+        <div class="max-w-5xl mx-auto p-6 md:p-12">
+            
+            <!-- Home View -->
+            <section id="view-home" class="space-y-12">
+                <div class="space-y-4">
+                    <h2 class="text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight">Halo, Pecinta Lingkungan! <span class="block text-primary">Ayo Pilah Sampah Sekarang.</span></h2>
+                    <p class="text-slate-500 text-lg max-w-2xl">Bantu selamatkan bumi dengan memilah sampah secara benar menggunakan teknologi AI tercanggih dari PilahNusa.</p>
+                </div>
+                <div class="relative overflow-hidden bg-primary rounded-[32px] p-8 md:p-12 text-white shadow-2xl shadow-green-500/20">
+                    <div class="relative z-10 space-y-6">
+                        <h3 class="text-2xl font-bold">Siap Memulai?</h3>
+                        <p class="text-green-100 max-w-md">Ambil foto sampahmu dan biarkan AI kami menentukan kategori pembuangan yang tepat.</p>
+                        <button id="btn-scan-now" class="px-8 py-4 bg-white text-primary font-bold rounded-2xl hover:scale-105 transition-all shadow-lg active:scale-95">Scan Sekarang</button>
+                    </div>
+                    <svg class="absolute right-0 bottom-0 w-64 h-64 text-green-400/20 -mr-20 -mb-20" fill="currentColor" viewBox="0 0 20 20"><path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464A1 1 0 106.464 5.05l-.707-.707a1 1 0 00-1.414 1.414l.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1a1 1 0 112 0v1a1 1 0 11-2 0zM13 16v-1a1 1 0 112 0v1a1 1 0 11-2 0zM14.5 10a.5.5 0 11-1 0 .5.5 0 011 0z" /></svg>
+                </div>
+            </section>
+
+            <!-- Scan View -->
+            <section id="view-scan" class="hidden space-y-8 animate-in fade-in duration-500">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-3xl font-bold">Kamera AI Scanner</h2>
+                    <button id="btn-close-scan" class="p-2 text-slate-400 hover:text-slate-900"><svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                </div>
+                
+                <!-- Viewfinder -->
+                <div class="relative w-full aspect-[4/3] md:aspect-video bg-black rounded-[32px] overflow-hidden shadow-2xl">
+                    <video id="video" autoplay playsinline class="w-full h-full object-cover"></video>
+                    
+                    <!-- Corner Borders -->
+                    <div class="viewfinder-corner corner-tl rounded-tl-[32px]"></div>
+                    <div class="viewfinder-corner corner-tr rounded-tr-[32px]"></div>
+                    <div class="viewfinder-corner corner-bl rounded-bl-[32px]"></div>
+                    <div class="viewfinder-corner corner-br rounded-br-[32px]"></div>
+                    
+                    <div id="loading-overlay" class="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white gap-4">
+                        <div class="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                        <p class="font-medium">Memuat Model AI...</p>
+                    </div>
+
+                    <div class="absolute bottom-8 left-1/2 -translate-x-1/2">
+                        <button id="btn-capture" class="w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-2xl active:scale-90 transition-all">
+                            <div class="w-16 h-16 border-4 border-slate-100 rounded-full flex items-center justify-center">
+                                <div class="w-14 h-14 bg-primary rounded-full"></div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Result Card -->
+                <div id="result-card" class="hidden bg-white p-8 rounded-[32px] shadow-xl border border-slate-100 space-y-6 animate-in slide-in-from-bottom-8 duration-500">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-bold text-primary uppercase tracking-widest">Hasil Deteksi</p>
+                            <h3 id="result-label" class="text-3xl font-bold text-slate-900">Plastik (Botol)</h3>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-slate-400 font-medium">Confidence</p>
+                            <p id="result-confidence-text" class="text-2xl font-black text-primary">98%</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Confidence Bar -->
+                    <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="result-confidence-bar" class="h-full bg-primary rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <button id="btn-save" class="flex-1 py-4 bg-primary text-white font-bold rounded-2xl shadow-lg shadow-green-500/20 hover:bg-green-600 transition-all">Simpan ke Riwayat</button>
+                        <button id="btn-retry" class="px-6 py-4 bg-slate-100 text-slate-600 font-bold rounded-2xl hover:bg-slate-200 transition-all">Ulangi</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History View -->
+            <section id="view-history" class="hidden space-y-8">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-3xl font-bold">Riwayat Scan</h2>
+                    <button id="btn-refresh-history" class="p-3 bg-white rounded-xl shadow-sm hover:shadow-md transition-all"><svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg></button>
+                </div>
+                <div id="history-container" class="grid gap-6">
+                    <!-- History items will be injected here -->
+                </div>
+            </section>
+
+            <!-- Guide View -->
+            <section id="view-guide" class="hidden space-y-8">
+                <h2 class="text-3xl font-bold">Panduan Pemilahan</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-white p-8 rounded-[32px] shadow-sm border border-slate-100 space-y-4">
+                        <div class="w-12 h-12 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center font-bold text-xl">1</div>
+                        <h4 class="text-xl font-bold">Sampah Organik</h4>
+                        <p class="text-slate-500">Sisa makanan, kulit buah, dan daun-daunan. Masukkan ke tempat sampah warna hijau.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-[32px] shadow-sm border border-slate-100 space-y-4">
+                        <div class="w-12 h-12 bg-yellow-50 text-yellow-500 rounded-2xl flex items-center justify-center font-bold text-xl">2</div>
+                        <h4 class="text-xl font-bold">Sampah Anorganik</h4>
+                        <p class="text-slate-500">Plastik, kertas, kaleng, dan kaca. Masukkan ke tempat sampah warna kuning.</p>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+</body>
+</html>
